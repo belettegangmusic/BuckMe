@@ -1,0 +1,32 @@
+name: Build BuckMe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build BuckMe
+        run: |
+          xcodebuild             -project BuckMe.xcodeproj             -scheme BuckMe             -sdk iphoneos             -configuration Release             -derivedDataPath build             -destination 'generic/platform=iOS'             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             GENERATE_INFOPLIST_FILE=YES
+      - name: Create IPA
+        run: |
+          rm -rf Payload BuckMe.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/BuckMe.app Payload/BuckMe.app
+          zip -r BuckMe.ipa Payload
+          rm -rf Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuckMe-IPA
+          path: BuckMe.ipa
